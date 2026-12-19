@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:db="http://www.mulesoft.org/schema/mule/db" xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core"
+	xmlns:http="http://www.mulesoft.org/schema/mule/http"
+	xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
+http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd
+http://www.mulesoft.org/schema/mule/db http://www.mulesoft.org/schema/mule/db/current/mule-db.xsd">
+	<db:config name="Database_Config" doc:name="Database Config" doc:id="b53cbb0c-deaf-40d3-8f47-f3d5afe9c70f" >
+		<db:generic-connection url="jdbc:postgresql://localhost:5432/postgres" driverClassName="org.postgresql.Driver" user="postgres" password="Mani@1234" />
+	</db:config>
+	<http:listener-config name="HTTP_Listener_config" doc:name="HTTP Listener config" doc:id="215d2693-f85b-48aa-b9b5-42834f0041fd" >
+		<http:listener-connection host="0.0.0.0" port="8081" />
+	</http:listener-config>
+	<flow name="demo-foreach-apiFlow" doc:id="35e14689-5f9f-4293-a26a-183fe737866a" >
+		<http:listener doc:name="Listener" doc:id="203cf478-e518-43d0-a43a-ffe6ff62b5c5" config-ref="HTTP_Listener_config" path="/foreach"/>
+		<db:select doc:name="Select" doc:id="af6ed009-2719-4912-8c02-96e796fa010c" config-ref="Database_Config">
+			<db:sql ><![CDATA[Select * from employees]]></db:sql>
+		</db:select>
+		<foreach doc:name="For Each" doc:id="f426ddd0-49a1-4b15-b06c-a65e57d03eaa" >
+			<ee:transform doc:name="Transform Message" doc:id="20401f23-8840-4896-9e4b-5a7e1e436f53" >
+				<ee:message >
+					<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+{
+  "emp_id": payload.emp_id,
+  "emp_name": payload.emp_name,
+  "department": payload.department,
+  "salary": payload.salary,
+  "manager_id": if(payload.manager_id == null) "ABCD" else payload.manager_id,
+  "location": payload.location,
+  "hire_date": payload.hire_date
+}]]></ee:set-payload>
+				</ee:message>
+			</ee:transform>
+			<ee:transform doc:name="Transform Message" doc:id="003f87f8-d610-4bcc-afbc-68614e736986" >
+				<ee:message >
+				</ee:message>
+				<ee:variables >
+					<ee:set-variable variableName="foreach" ><![CDATA[%dw 2.0
+output application/json
+---
+vars.foreach default[] ++ [payload]]]></ee:set-variable>
+				</ee:variables>
+			</ee:transform>
+		</foreach>
+		<ee:transform doc:name="Transform Message" doc:id="a53f7e81-c5e1-429d-a8f5-76e7e55854a5" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+vars.foreach]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+	</flow>
+</mule>
